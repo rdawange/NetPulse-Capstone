@@ -4,3 +4,5 @@ __pycache__/
 *.py[cod]
 netpulse.db
 *.db
+*.backup
+netpulse.db.backup-hands-on-7-*

@@ -88,6 +88,31 @@ npm run dev
 
 Open `http://localhost:5173`. Vite proxies `/devices` and health/alert paths to FastAPI at `http://127.0.0.1:8000`. The dashboard fetches live records, calculates the three status counts, and renders the ID, name, type, IP address, and status table. It includes loading, empty, and error states and no hardcoded device data.
 
+## Hands-on 7 SQLite analytics
+
+`GET /analytics/devices` provides read-only device health and alert insight. It uses SQLAlchemy for counts, grouped device type/status totals, left and inner joins, HAVING repeated-alert detection, latest-alert subqueries, and deterministic ordering.
+
+The current local database schema uses `devices(device_id, name, device_type, ip_address, status)` and `alerts(id, device_id, message, timestamp)`. Alert rows associate with devices by `alerts.device_id = devices.device_id`; no ORM relationship or foreign key migration was added.
+
+Query-plan inspection showed small-table scans and SQLite automatic indexes are sufficient. Device grouping and latest-alert grouping use temporary B-trees; an index was not added because this learner database is small and no persistent migration is needed.
+
+Seed the demo alerts once, then rerun to verify idempotency:
+
+```bash
+python scripts/seed_demo_alerts.py
+python scripts/seed_demo_alerts.py
+```
+
+The seed uses only clearly marked `H7-DEMO` messages and existing devices. Cleanup is limited to those demo messages:
+
+```bash
+python scripts/seed_demo_alerts.py --cleanup
+```
+
+Before the first seed, create a timestamped backup. The live backup is ignored by Git. Restore it only if the database needs to be rolled back to its pre-demo state.
+
+The React dashboard reads `/analytics/devices` for grouped device bars, total/repeated alert cards, repeated-alert rows, and latest-alert cards. Registration refreshes analytics and inventory together.
+
 ## Hands-on 6 device management
 
 The dashboard provides registration and server-side search/filter controls.

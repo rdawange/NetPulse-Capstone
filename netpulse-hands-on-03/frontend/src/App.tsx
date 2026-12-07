@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createDevice, getDevices, type Device, type DeviceCreate } from './api'
+import { createDevice, getAnalytics, getDevices, type Device, type DeviceAnalytics, type DeviceCreate } from './api'
 import './App.css'
 
 const emptyForm: DeviceCreate = {
@@ -24,6 +24,9 @@ function App() {
   const [formError, setFormError] = useState<string | null>(null)
   const [formSuccess, setFormSuccess] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [analytics, setAnalytics] = useState<DeviceAnalytics | null>(null)
+  const [analyticsLoading, setAnalyticsLoading] = useState(true)
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null)
 
   async function loadFullInventory() {
     const data = await getDevices()
@@ -43,12 +46,23 @@ function App() {
           setFullInventory(full)
           setDevices(filtered)
         }
+        try {
+          const analyticsData = await getAnalytics()
+          if (active) setAnalytics(analyticsData)
+        } catch (analyticsFailure) {
+          if (active) {
+            setAnalyticsError(analyticsFailure instanceof Error ? analyticsFailure.message : 'Unable to load analytics')
+          }
+        }
       } catch (caughtError) {
         if (active) {
           setError(caughtError instanceof Error ? caughtError.message : 'Unable to load devices')
         }
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+          setAnalyticsLoading(false)
+        }
       }
     }
 
@@ -121,11 +135,15 @@ function App() {
       })
       setFormSuccess(`${created.name} registered successfully.`)
       setForm(emptyForm)
-      await Promise.all([loadFullInventory(), getDevices({
-        search: search.trim() || undefined,
-        status: statusFilter || undefined,
-        device_type: typeFilter || undefined,
-      }).then(setDevices)])
+      await Promise.all([
+        loadFullInventory(),
+        getAnalytics().then(setAnalytics),
+        getDevices({
+          search: search.trim() || undefined,
+          status: statusFilter || undefined,
+          device_type: typeFilter || undefined,
+        }).then(setDevices),
+      ])
     } catch (caughtError) {
       setFormError(caughtError instanceof Error ? caughtError.message : 'Device registration failed.')
     } finally {
@@ -158,6 +176,78 @@ function App() {
           <p>Offline Devices</p>
           <strong className="offline-value">{loading ? '—' : offlineCount}</strong>
         </article>
+      </section>
+
+      <section className="analytics-section" aria-labelledby="analytics-heading">
+        <div className="analytics-header">
+          <h2 id="analytics-heading">Device &amp; Alert Analytics</h2>
+        </div>
+
+        {analyticsLoading && <p className="state-message" role="status">Loading analytics…</p>}
+        {analyticsError && <p className="state-message error" role="alert">{analyticsError}</p>}
+
+        {!analyticsLoading && !analyticsError && analytics && (
+          <div className="analytics-grid">
+            <article className="analytics-panel">
+              <h3>Device distribution</h3>
+              {(['router', 'switch', 'server'] as const).map((type) => {
+                const online = analytics.devices_by_type_status.find((row) => row.device_type === type && row.status === 'online')?.count ?? 0
+                const offline = analytics.devices_by_type_status.find((row) => row.device_type === type && row.status === 'offline')?.count ?? 0
+                const total = online + offline
+                const onlineWidth = total ? (online / total) * 100 : 0
+                const offlineWidth = total ? (offline / total) * 100 : 0
+                return (
+                  <div className="distribution-row" key={type}>
+                    <div className="distribution-label">
+                      <span>{type}</span>
+                      <strong>{total}</strong>
+                    </div>
+                    <div className="stacked-bar" aria-label={`${type}: ${online} online, ${offline} offline`}>
+                      {onlineWidth > 0 && <span className="bar-online" style={{ width: `${onlineWidth}%` }} />}
+                      {offlineWidth > 0 && <span className="bar-offline" style={{ width: `${offlineWidth}%` }} />}
+                    </div>
+                    <div className="bar-key"><span>{online} online</span><span>{offline} offline</span></div>
+                  </div>
+                )
+              })}
+            </article>
+
+            <article className="analytics-panel alert-panel">
+              <h3>Alert analytics</h3>
+              <div className="alert-summary">
+                <div><span>Total alerts</span><strong>{analytics.total_alerts}</strong></div>
+                <div><span>Repeated devices</span><strong>{analytics.repeated_alert_device_count}</strong></div>
+              </div>
+
+              <h4>Repeated-alert devices</h4>
+              {analytics.repeated_alert_devices.length === 0 ? (
+                <p className="analytics-empty">No devices have repeated alerts.</p>
+              ) : (
+                <table className="analytics-table">
+                  <thead><tr><th>Device</th><th>Alerts</th></tr></thead>
+                  <tbody>{analytics.repeated_alert_devices.map((row) => (
+                    <tr key={row.device_id}><td>{row.name} <code>{row.device_id}</code></td><td>{row.alert_count}</td></tr>
+                  ))}</tbody>
+                </table>
+              )}
+
+              <h4>Latest alerts</h4>
+              {analytics.latest_alerts.length === 0 ? (
+                <p className="analytics-empty">No alerts recorded.</p>
+              ) : (
+                <div className="latest-alerts">
+                  {analytics.latest_alerts.map((alert) => (
+                    <article className="latest-alert" key={alert.id}>
+                      <div><strong>{alert.name}</strong><code>{alert.device_id}</code></div>
+                      <p>{alert.message}</p>
+                      <time>{new Date(alert.timestamp).toLocaleString()}</time>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </article>
+          </div>
+        )}
       </section>
 
       <section className="inventory" aria-labelledby="inventory-heading">

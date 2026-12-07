@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.db.database import engine
 from app.db.models import Base
+from app.routes.analytics import router as analytics_router
 from app.routes.devices import create_devices_router
 from app.logging_config import configure_logging
 from app.middleware.request_id import RequestIDMiddleware
@@ -21,6 +22,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="NetPulse", description="Persistent SQLite device monitoring API")
 app.add_middleware(RequestIDMiddleware)
 app.include_router(create_devices_router())
+app.include_router(analytics_router)
 
 
 @app.exception_handler(DeviceAlreadyExistsError)

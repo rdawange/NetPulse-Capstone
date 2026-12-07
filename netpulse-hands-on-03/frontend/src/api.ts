@@ -6,6 +6,38 @@ export interface Device {
   status: 'online' | 'offline'
 }
 
+export interface DeviceTypeStatusCount {
+  device_type: string
+  status: 'online' | 'offline'
+  count: number
+}
+
+export interface DeviceAlertCount {
+  device_id: string
+  name: string
+  alert_count: number
+}
+
+export interface LatestAlert {
+  id: number
+  device_id: string
+  name: string
+  message: string
+  timestamp: string
+}
+
+export interface DeviceAnalytics {
+  total_devices: number
+  online_devices: number
+  offline_devices: number
+  devices_by_type_status: DeviceTypeStatusCount[]
+  total_alerts: number
+  alerts_per_device: DeviceAlertCount[]
+  repeated_alert_devices: DeviceAlertCount[]
+  repeated_alert_device_count: number
+  latest_alerts: LatestAlert[]
+}
+
 export interface DeviceCreate {
   device_id: string
   name: string
@@ -30,6 +62,14 @@ export async function getDevices(params?: {
     throw new Error(`Unable to load devices (HTTP ${response.status})`)
   }
   return (await response.json()) as Device[]
+}
+
+export async function getAnalytics() {
+  const response = await fetch('/analytics/devices')
+  if (!response.ok) {
+    throw new Error(`Unable to load analytics (HTTP ${response.status})`)
+  }
+  return (await response.json()) as DeviceAnalytics
 }
 
 export async function createDevice(device: DeviceCreate) {
