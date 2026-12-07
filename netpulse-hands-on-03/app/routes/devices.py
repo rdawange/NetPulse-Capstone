@@ -1,5 +1,5 @@
 import structlog
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_session
@@ -50,9 +50,14 @@ def create_devices_router() -> APIRouter:
 
     @router.get("/devices", response_model=list[DeviceResponse])
     def list_devices(
+        status: str | None = Query(default=None),
+        device_type: str | None = Query(default=None),
+        search: str | None = Query(default=None),
+        limit: int | None = Query(default=None, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
         service: DeviceService = Depends(get_service),
     ) -> list[DeviceResponse]:
-        return service.list()
+        return service.list(status, device_type, search, limit, offset)
 
     @router.get("/devices/summary", response_model=DeviceSummary)
     def get_device_summary(

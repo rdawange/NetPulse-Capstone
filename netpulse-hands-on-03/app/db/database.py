@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-DATABASE_PATH = Path(__file__).resolve().parent.parent / "netpulse.db"
+DATABASE_PATH = Path(__file__).resolve().parent.parent.parent / "netpulse.db"
 SQLITE_URL = f"sqlite:///{DATABASE_PATH}"
 
 engine = create_engine(

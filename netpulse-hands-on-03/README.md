@@ -64,6 +64,30 @@ The response header and JSON events should contain `lab-trace-401`. Repeating th
 
 Sensitive exact keys `password`, `token`, `api_key`, `authorization`, and `secret` are masked as `***`, with case-insensitive matching. Redaction is a last-resort safety net only. Do not log request bodies, personal data, credentials, authorization headers, or nested sensitive structures. Tests use only a fake `DEMO-DO-NOT-USE` token.
 
+## Hands-on 5 dashboard
+
+The existing FastAPI `GET /devices` endpoint now supports optional `status`, `device_type`, `search`, `limit`, and `offset` parameters. Results are sorted by `device_id`; `limit=0`, `limit=101`, and negative offsets return 422.
+
+Run the idempotent demo seed twice:
+
+```bash
+python scripts/seed_devices.py
+python scripts/seed_devices.py
+```
+
+The first run inserts missing devices and the second skips existing name/IP matches. The script never deletes or overwrites unrelated records.
+
+Start the React dashboard:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm run dev
+```
+
+Open `http://localhost:5173`. Vite proxies `/devices` and health/alert paths to FastAPI at `http://127.0.0.1:8000`. The dashboard fetches live records, calculates the three status counts, and renders the ID, name, type, IP address, and status table. It includes loading, empty, and error states and no hardcoded device data.
+
 ## In-memory versus persistence
 
 Devices and alerts persist in `netpulse.db` across Uvicorn restarts. The file is intentionally ignored by Git. Tests use separate temporary SQLite files and never modify the live database.
