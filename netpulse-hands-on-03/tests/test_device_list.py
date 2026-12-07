@@ -73,3 +73,21 @@ def test_filtered_sorted_and_paginated_list(list_client) -> None:
 def test_invalid_pagination_returns_422(list_client, query) -> None:
     response = list_client.get(f"/devices?{query}")
     assert response.status_code == 422
+
+
+def test_register_and_duplicate_return_expected_statuses(list_client) -> None:
+    device = {
+        "device_id": "RTR-106",
+        "name": "Chennai-Edge-Router",
+        "device_type": "router",
+        "ip_address": "192.168.80.10",
+        "status": "online",
+    }
+
+    created = list_client.post("/devices", json=device)
+    duplicate = list_client.post("/devices", json=device)
+
+    assert created.status_code == 201
+    assert created.json()["device_id"] == "RTR-106"
+    assert duplicate.status_code == 409
+    assert "already exists" in duplicate.json()["detail"]

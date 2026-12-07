@@ -88,6 +88,19 @@ npm run dev
 
 Open `http://localhost:5173`. Vite proxies `/devices` and health/alert paths to FastAPI at `http://127.0.0.1:8000`. The dashboard fetches live records, calculates the three status counts, and renders the ID, name, type, IP address, and status table. It includes loading, empty, and error states and no hardcoded device data.
 
+## Hands-on 6 device management
+
+The dashboard provides registration and server-side search/filter controls.
+
+- `POST /devices` requires `device_id`, `name`, `device_type`, and `ip_address`; `status` defaults to `online` and accepts `online` or `offline`.
+- Duplicate IDs return HTTP 409; invalid fields return 422; missing devices return 404.
+- Search is sent to `GET /devices?search=...` and name/IP/device ID text are supported by the existing backend behavior.
+- Status and device type filters are combined as query parameters such as `GET /devices?status=online&device_type=router`.
+- Summary cards always use full inventory counts, while the table shows filtered matches only.
+- Clear Filters returns the full inventory. Pagination UI and status editing are not included.
+
+The React Add Device form is available from the dashboard header and refreshes full and filtered inventory after a successful registration.
+
 ## In-memory versus persistence
 
 Devices and alerts persist in `netpulse.db` across Uvicorn restarts. The file is intentionally ignored by Git. Tests use separate temporary SQLite files and never modify the live database.
