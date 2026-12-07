@@ -1,7 +1,8 @@
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
+from app.repositories.contracts import DeviceRepository
 
 
-class InMemoryDeviceRepository:
+class InMemoryDeviceRepository(DeviceRepository):
     def __init__(self) -> None:
         self._devices: dict[str, DeviceResponse] = {}
         self._alerts: list[AlertResponse] = []

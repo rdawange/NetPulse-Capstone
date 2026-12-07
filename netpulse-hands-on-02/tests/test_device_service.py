@@ -1,6 +1,9 @@
+import asyncio
+
 import pytest
 
 from app.models import DeviceCreate
+from app.services.probe import simulate_device_probe
 from app.repositories.device_repository import InMemoryDeviceRepository
 from app.services.device_service import (
     DeviceAlreadyExistsError,
@@ -79,3 +82,44 @@ def test_repeated_offline_update_does_not_create_another_alert(
     service.update_status("RTR-101", "offline")
 
     assert len(repository.list_alerts()) == 1
+
+
+def test_empty_device_summary(service_and_repository) -> None:
+    service, _ = service_and_repository
+
+    summary = service.get_device_summary()
+
+    assert summary.total_devices == 0
+    assert summary.online_count == 0
+    assert summary.offline_count == 0
+    assert summary.device_types == []
+
+
+def test_populated_summary_has_sorted_unique_device_types(
+    service_and_repository,
+) -> None:
+    service, _ = service_and_repository
+    service.register(make_device("RTR-101", "online"))
+    service.register(DeviceCreate(
+        device_id="SW-102",
+        name="Floor Switch",
+        device_type="switch",
+        ip_address="192.168.10.2",
+        status="online",
+    ))
+
+    service.update_status("RTR-101", "offline")
+    summary = service.get_device_summary()
+
+    assert summary.total_devices == 2
+    assert summary.online_count == 1
+    assert summary.offline_count == 1
+    assert summary.device_types == ["router", "switch"]
+
+
+def test_simulate_device_probe() -> None:
+    result = asyncio.run(simulate_device_probe("RTR-101"))
+
+    assert result["device_id"] == "RTR-101"
+    assert result["reachable"] is True
+    assert result["simulated"] is True
