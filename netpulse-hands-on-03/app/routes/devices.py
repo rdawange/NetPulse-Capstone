@@ -1,3 +1,4 @@
+import structlog
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -41,6 +42,10 @@ def create_devices_router() -> APIRouter:
         device: DeviceCreate,
         service: DeviceService = Depends(get_service),
     ) -> DeviceResponse:
+        structlog.get_logger("netpulse.route").info(
+            "device_registration_requested",
+            device_id=device.device_id,
+        )
         return service.register(device)
 
     @router.get("/devices", response_model=list[DeviceResponse])

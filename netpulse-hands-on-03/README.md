@@ -1,4 +1,4 @@
-# NetPulse Hands-on 3
+# NetPulse Hands-on 3 / 4
 
 NetPulse now persists devices and alerts in SQLite using SQLAlchemy 2.x. The existing Pydantic API models, DeviceService business rules, repository Protocol, centralized exceptions, summary, and simulated probe remain unchanged.
 
@@ -37,6 +37,32 @@ Uvicorn is an ASGI server and FastAPI is the ASGI application. ASGI supports asy
 ## CRUD demonstration
 
 Run `python -m examples.sqlite_crud_demo` to create, read, update, and delete a sample row in a temporary SQLite database. It does not delete NetPulse production data.
+
+## Structured logging and request tracing
+
+NetPulse emits application events as one JSON object per line through `structlog` and standard Python logging. Uvicorn access and startup lines remain plain text.
+
+- `request_id` is a safe correlation ID supplied by `X-Request-ID` or generated as a UUID hex value.
+- `device_id` identifies the NetPulse device and is different from `request_id`.
+- INFO records successful workflow events such as `device_registered`, `device_status_changed`, and `offline_alert_created`.
+- WARNING records handled 404/409 outcomes such as `device_not_found` or `device_duplicate`.
+- ERROR records unexpected exception types. The logged fields do not include request bodies or raw connection secrets.
+- `request_completed` includes the method, path template, status code, and duration in milliseconds.
+
+Example workflow:
+
+```bash
+curl -i -X PATCH "http://127.0.0.1:8000/devices/RTR-401/status" \
+  -H "Content-Type: application/json" \
+  -H "X-Request-ID: lab-trace-401" \
+  -d '{"status":"offline"}'
+```
+
+The response header and JSON events should contain `lab-trace-401`. Repeating the offline PATCH creates no additional alert.
+
+## Safe logging
+
+Sensitive exact keys `password`, `token`, `api_key`, `authorization`, and `secret` are masked as `***`, with case-insensitive matching. Redaction is a last-resort safety net only. Do not log request bodies, personal data, credentials, authorization headers, or nested sensitive structures. Tests use only a fake `DEMO-DO-NOT-USE` token.
 
 ## In-memory versus persistence
 
